@@ -1,5 +1,6 @@
 """Compatibility entrypoint for the AR-IMMS Flask application."""
 
+import os
 import pathlib
 import sys
 
@@ -16,6 +17,15 @@ from backend.core.application import (
 
 __all__ = ["create_app", "db", "event_hub", "auth_bp", "api_bp"]
 
+
+def main():
+    create_app().run(
+        host=os.environ.get("FLASK_HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "5000")),
+        debug=False,
+    )
+
+
 if __name__ == "__main__":
-    create_app().run(host="0.0.0.0", port=5000, debug=False)
+    main()
 

@@ -76,11 +76,25 @@ foreach ($file in $ScriptOrder) {
     $scriptDatabase = if ($file -eq '01_create_database.sql') { 'master' } else { $Database }
 
     if ($Provider -eq 'Sqlcmd') {
-        if ($Credential) {
-            $result = & sqlcmd -S $Server -d $scriptDatabase -C -U $Credential.UserName -P $Credential.GetNetworkCredential().Password -i "$path" -b
+        $hadSqlcmdPassword = Test-Path Env:\SQLCMDPASSWORD
+        $previousSqlcmdPassword = $env:SQLCMDPASSWORD
+        try {
+            if ($Credential) {
+                $env:SQLCMDPASSWORD = $Credential.GetNetworkCredential().Password
+                $result = & sqlcmd -S $Server -d $scriptDatabase -C -U $Credential.UserName -i "$path" -b
+            }
+            else {
+                Remove-Item Env:\SQLCMDPASSWORD -ErrorAction SilentlyContinue
+                $result = & sqlcmd -S $Server -d $scriptDatabase -C -E -i "$path" -b
+            }
         }
-        else {
-            $result = & sqlcmd -S $Server -d $scriptDatabase -C -E -i "$path" -b
+        finally {
+            if ($hadSqlcmdPassword) {
+                $env:SQLCMDPASSWORD = $previousSqlcmdPassword
+            }
+            else {
+                Remove-Item Env:\SQLCMDPASSWORD -ErrorAction SilentlyContinue
+            }
         }
 
         if ($LASTEXITCODE -ne 0) {

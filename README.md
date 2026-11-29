@@ -124,7 +124,9 @@ Kết quả thành công:
 {"status":"healthy","database":"connected"}
 ```
 
-Entrypoint trên bind `0.0.0.0:5000`, debug tắt. Nếu chỉ cần truy cập trên máy này,
+Entrypoint mặc định bind `127.0.0.1:5000`, debug tắt; `FLASK_HOST` và `PORT`
+cho phép cấu hình host/cổng. Chỉ bind `0.0.0.0` khi cần truy cập từ máy khác
+và mạng đã được bảo vệ phù hợp. Nếu chỉ cần truy cập trên máy này,
 dùng `.\.venv\Scripts\python.exe -m flask --app backend.app run --host 127.0.0.1 --port 5000`.
 
 ## Chạy collector

@@ -21,7 +21,7 @@ Collector ──HTTP + X-API-Key──> Flask REST API
 |---|---|---|
 | Bộ script SQL Server, migration và schema | Đã có trong repo | Xem `database/database.md`, migration guide, ERD/data dictionary; chạy trên SQL Server theo hướng dẫn |
 | Backup, restore, SQL Agent, partition/Columnstore | Có script và tài liệu kiểm chứng | Kết quả phụ thuộc đúng cấu hình SQL Server; không suy ra đã chạy thành công chỉ từ sự tồn tại của script |
-| Backend unit và integration tests | Hiện định nghĩa 61 test | Chạy `py -m unittest discover -s backend/tests -t . -p "test_*.py" -v`; 60/60 bên dưới là lượt trước khi thêm test cấu trúc mới, không phải kết quả 61/61 |
+| Backend unit và integration tests | Hiện định nghĩa 63 test | Chạy `py -m unittest discover -s backend/tests -t . -p "test_*.py" -v`; lượt cô lập mới nhất đạt 63/63 |
 | Collector tests | Có bộ test | Chạy `py -m unittest discover -s collector/tests -v` |
 | Frontend tests/type/build | Có scripts npm | Chạy `npm test`, `npx tsc --noEmit`, `npm run build` trong `web/` |
 | Cài đặt trên máy thứ hai | Chưa ghi nhận tại đây | Ghi lại máy/môi trường và `/health` khi kiểm chứng xong |
@@ -50,9 +50,9 @@ SQL Server. Password chỉ sinh trong tiến trình; không thay `.env` hoặc v
 | Cài mới CSDL | 19/19 script `canonical/` PASS |
 | Chạy lại migration | 19/19 script PASS lần thứ hai |
 | SQL verifier | `06`, `07`, `11`, `18` PASS; bao gồm SQL Agent heartbeat/chống trùng và batch/retention |
-| Backend | **60/60 PASS, không skipped** với DB thật và tài khoản demo tạm trong lượt trước khi thêm test cấu trúc thứ ba |
+| Backend | **63/63 PASS, không skipped** với DB thật và tài khoản demo tạm |
 | Collector | **7/7 PASS** |
-| Cấu trúc và công cụ | Backend structure 3/3 PASS trong lượt focused sau dọn; scripts 10/10 PASS, gồm installer/provider giả lập và cleanup failure |
+| Cấu trúc và công cụ | Backend structure 3/3 PASS trong bộ backend 63/63; scripts 11/11 PASS, gồm installer/provider giả lập, fail-fast và cleanup failure |
 | Frontend | **6/6 security tests PASS**, `tsc --noEmit` PASS, `npm run build` PASS |
 | HTTP production | Next.js BFF → Flask → SQL: health, login 3 role, 401/403, collector gửi metric/cảnh báo, ticket assign → xử lý → ghi chú → yêu cầu đóng → phê duyệt → audit PASS |
 | Backup/restore | Full → Differential → Log được restore vào `AR_IMMS_RestoreTest`, ONLINE; `DBCC CHECKDB` không lỗi, số bảng khớp, đủ ba bản ghi đánh dấu theo từng giai đoạn backup |
@@ -74,8 +74,9 @@ cd ..
 .\.venv\Scripts\python.exe scripts\verify-isolated.py --phase operations
 ```
 
-Log cục bộ không commit: `.verification/20261129T105954Z-e4bc030486/` và
-`.verification/20261129T114901Z-5eeff9ddae/`. Báo cáo đọc được và giới hạn phép đo:
+Log cục bộ không commit: lượt xác minh sau review dùng
+`.verification/20261129T140654Z-fabf972c76/` và
+`.verification/20261129T140933Z-75841d7f84/`. Báo cáo đọc được và giới hạn phép đo:
 [TEST-PLAN-AND-REPORT.md](TEST-PLAN-AND-REPORT.md).
 
 ### Việc vẫn cần xử lý

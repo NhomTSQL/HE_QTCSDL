@@ -49,7 +49,7 @@ Baseline trước đợt dọn tài liệu/backend: backend discovery được g
 
 ## Báo cáo ngày 2026-11-29
 
-Đã chạy lại với SQL Server Developer cô lập: backend 60/60 không skipped,
+Đã chạy lại với SQL Server Developer cô lập: backend 63/63 không skipped,
 collector 7/7, 4 verifier SQL và 19 migration chạy hai lần đều PASS. Frontend 6/6
 security tests, TypeScript và production build PASS. Luồng collector/BFF/Flask/SQL,
 ticket/audit qua HTTP, restore Full/Diff/Log với CHECKDB và benchmark 50k/1M cũng
@@ -76,6 +76,7 @@ HTTP không thay thế nghiệm thu giao diện bằng trình duyệt hoặc má
 5. Hướng dẫn đang trỏ `migrations/` nhưng runner và test hiện có dùng `canonical/verification`. Thống nhất theo runner/test, không tạo chuỗi migration thứ hai.
 6. Docker Desktop ban đầu chưa chạy. Sau khi khởi động, Compose DB ở `localhost:1434` từ chối password sa hiện có ngay cả với healthcheck trong container. Không đặt lại password hoặc xóa volume; dùng container Developer tạm với password chỉ tồn tại trong tiến trình.
 7. Review chỉ ra cleanup failure chưa làm verifier thất bại. Hai regression test đã tái hiện mã thoát 0 sai; sửa để trả 1 khi Docker cleanup lỗi/timeout. Sau sửa: bốn test cleanup PASS, toàn bộ `scripts/tests` sau cùng 10/10 PASS. Không chạy lại CSDL chỉ để kiểm tra nhánh lỗi giả lập này.
+8. Review PR phát hiện direct Flask entrypoint đã đổi binding mặc định và installer đưa SQLCMD password vào process arguments. Entrypoint nay mặc định loopback nhưng vẫn đọc `FLASK_HOST`/`PORT`; installer dùng `SQLCMDPASSWORD` tạm thời. Regression tests kiểm tra binding mặc định/override, không truyền password bằng `-P`, và fail-fast cho cả hai provider.
 
 ## Môi trường và lệnh
 
@@ -91,7 +92,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-`operations` cần frontend đã build. Docker và image `mcr.microsoft.com/mssql/server:2022-latest` phải có sẵn. Hai chế độ chạy độc lập, chỉ tạo/dọn container do chính tiến trình tạo. Chế độ integration đã chạy trước khi thêm chế độ operations; thay đổi sau cùng chỉ sửa mã thoát cleanup và được kiểm tra bằng regression tests.
+`operations` cần frontend đã build. Docker và image `mcr.microsoft.com/mssql/server:2022-latest` phải có sẵn. Hai chế độ chạy độc lập, chỉ tạo/dọn container do chính tiến trình tạo. Lượt xác minh mới nhất chạy cả integration và operations sau các review fix.
 
 ## Bằng chứng
 
@@ -100,10 +101,10 @@ npm.cmd run build
 | Cài mới SQL | 19/19 migration PASS |
 | Chạy lại SQL | 19/19 migration PASS lần hai |
 | SQL tests | 06, 07, 11, 18 PASS; kiểm tra heartbeat SQL Agent thực tế |
-| Backend | 60/60 PASS, không skipped, dùng database thật trong lượt trước khi thêm test cấu trúc thứ ba; lượt focused sau dọn đạt 30/30 |
+| Backend | 63/63 PASS, không skipped, dùng database thật trong lượt cô lập mới nhất |
 | Collector | 7/7 PASS |
-| Cấu trúc/backend | 2/2 PASS trong bộ 60 test tích hợp trước đó; sau khi thêm test cấu trúc thứ ba, lượt focused sau dọn đạt 3/3 trong tổng 30/30 |
-| Scripts | 10/10 PASS: inventory, cleanup và installer/provider giả lập |
+| Cấu trúc/backend | 3/3 PASS, nằm trong bộ 63 test backend tích hợp |
+| Scripts | 11/11 PASS: inventory, cleanup và installer/provider giả lập gồm cả nhánh fail-fast |
 | Frontend | 6/6 security tests; TypeScript và production build PASS |
 | HTTP | Next BFF → Flask → SQL; login ba role, 401/403, collector thật, alert, ticket và audit PASS |
 | Restore | Full → Diff → Log, DB ONLINE, CHECKDB không lỗi, số bảng khớp, đủ ba row đánh dấu từng giai đoạn |
@@ -112,8 +113,8 @@ npm.cmd run build
 
 Log chỉ giữ cục bộ, Git ignore:
 
-- `.verification/20261129T105954Z-e4bc030486/`: migrations, rerun, verifier SQL, backend và collector.
-- `.verification/20261129T114901Z-5eeff9ddae/`: HTTP production, backup/restore và benchmark.
+- `.verification/20261129T140654Z-fabf972c76/`: migrations, rerun, verifier SQL, backend và collector.
+- `.verification/20261129T140933Z-75841d7f84/`: HTTP production, backup/restore và benchmark.
 - Mỗi thư mục có `results.json`, mã thoát/thời gian từng lệnh và log chi tiết. Không commit backup hoặc secrets.
 
 ## Benchmark một lượt trên dữ liệu thử
@@ -156,7 +157,8 @@ Lệnh đã chạy sau khi dọn:
 .\.venv\Scripts\python.exe -m unittest backend.tests.test_config backend.tests.test_db_gateway backend.tests.test_security_regressions backend.tests.test_structure -v
 ```
 
-Kết quả: **30/30 PASS**, không kết nối SQL Server thật. Test cấu trúc đã tái hiện
+Kết quả tại thời điểm dọn: **30/30 PASS**, không kết nối SQL Server thật. Test cấu trúc đã tái hiện
 file trùng trước khi xóa, sau đó xác nhận chỉ còn một bản cho mỗi script SQL và
-không còn module/test kiểu cũ. Kết quả tích hợp 60/60 ở phần trước là bằng chứng
-của lượt chạy trước khi dọn; không đổi thành số test mới khi chưa chạy lại DB.
+không còn module/test kiểu cũ. Sau đó đã chạy lại SQL Server cô lập với bộ 63/63
+backend và 11/11 script test PASS; log mới nhất nằm tại `.verification/` như ghi
+trong [STATUS.md](STATUS.md).

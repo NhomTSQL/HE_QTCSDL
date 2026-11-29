@@ -14,9 +14,10 @@ Trước lần chạy collector đầu tiên, sao chép `collector/.env.example`
 `collector/.env` và đặt `API_KEY`, `NODE_ID` đúng agent. Không ghi đè cấu hình đã
 có. Mẫu bật batch, đồng bộ container/host và nhiệt độ mô phỏng khi thiếu cảm biến.
 
-`py backend/app.py` bind mọi interface (`0.0.0.0:5000`), debug tắt. Chạy Flask
-CLI với `--host 127.0.0.1` nếu chỉ cần truy cập trên máy cục bộ. Biến `FLASK_HOST`
-không được entrypoint Python trực tiếp đọc.
+`py backend/app.py` mặc định chỉ bind loopback (`127.0.0.1:5000`), debug tắt.
+Entrypoint đọc `FLASK_HOST` và `PORT`; chỉ cấu hình `FLASK_HOST=0.0.0.0` khi cần
+truy cập từ máy khác và mạng đã được bảo vệ phù hợp. Production cần deployment
+server phù hợp thay cho Flask development server.
 
 ## Backup và restore
 

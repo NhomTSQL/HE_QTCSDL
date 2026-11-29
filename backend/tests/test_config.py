@@ -1,12 +1,28 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from backend.core.config import load_database_config
-from backend.app import create_app
+from backend.app import create_app, main
 
 
 class AppConfigurationTests(unittest.TestCase):
+    def test_direct_entrypoint_defaults_to_loopback(self):
+        app = Mock()
+        with patch.dict(os.environ, {}, clear=True), patch("backend.app.create_app", return_value=app):
+            main()
+
+        app.run.assert_called_once_with(host="127.0.0.1", port=5000, debug=False)
+
+    def test_direct_entrypoint_respects_host_and_port_environment(self):
+        app = Mock()
+        with patch.dict(os.environ, {"FLASK_HOST": "0.0.0.0", "PORT": "5100"}, clear=True), patch(
+            "backend.app.create_app", return_value=app
+        ):
+            main()
+
+        app.run.assert_called_once_with(host="0.0.0.0", port=5100, debug=False)
+
     def test_load_database_config_requires_database_url(self):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "DATABASE_URL is required"):
