@@ -44,9 +44,11 @@ class DatabaseStructureTests(unittest.TestCase):
         for folder, name in verification_files:
             self.assertTrue((ROOT / "database" / "verification" / folder / name).is_file(), name)
 
-    def test_legacy_archive_exists(self):
-        self.assertTrue((ROOT / "database" / "legacy" / "01_create_database.sql").is_file())
-        self.assertTrue((ROOT / "database" / "legacy" / "26_security_hardening.sql").is_file())
+    def test_sql_scripts_have_one_authoritative_copy(self):
+        scripts = list((ROOT / "database").rglob("*.sql"))
+        names = [script.name for script in scripts]
+        self.assertEqual(len(scripts), 27)
+        self.assertEqual(len(names), len(set(names)), "Duplicate numbered SQL scripts")
 
 
 if __name__ == "__main__":

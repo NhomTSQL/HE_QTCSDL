@@ -13,12 +13,13 @@ hoặc mật khẩu giữa các máy. Compose bật SQL Server Agent, giới h�
 Cài các công cụ sau trên từng máy:
 
 1. Docker Desktop for Windows, dùng Linux containers; bảo đảm Docker Engine đang chạy.
-2. Python 3.12 x64.
+2. Python x64; lệnh minh họa dưới đây dùng 3.12. Lượt kiểm chứng 2026-11-29 dùng 3.14; dùng cùng một phiên bản để tạo và chạy `.venv` trên mỗi máy.
 3. Microsoft ODBC Driver 18 for SQL Server x64, tải từ
    [trang chính thức của Microsoft](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server).
 4. SQL Server Management Studio (SSMS) để chạy script T-SQL, tải từ
    [trang tải SSMS của Microsoft](https://learn.microsoft.com/sql/ssms/download-sql-server-management-studio-ssms).
 5. Git.
+6. Node.js >= 20.9.0 và npm cho Next.js dashboard (yêu cầu của bản Next.js đang cài).
 
 Mở PowerShell mới và xác nhận Python cùng ODBC:
 
@@ -43,6 +44,7 @@ Clone repository rồi chuyển vào thư mục gốc:
 ```powershell
 git clone https://github.com/NhomTSQL/HE_QTCSDL.git
 Set-Location HE_QTCSDL
+git switch dev-hoangminh-flask
 Copy-Item .env.example .env
 ```
 
@@ -50,7 +52,7 @@ Tạo mật khẩu riêng cho máy này. Lệnh sau in ra mật khẩu ngẫu nh
 chữ thường, chữ số và ký tự đặc biệt; không commit hoặc gửi mật khẩu cho người khác:
 
 ```powershell
-py -3.12 -c "import secrets,string; chars=string.ascii_letters+string.digits+'!@_-'; print(''.join(secrets.choice(chars) for _ in range(32)))"
+py -3.12 -c "import secrets,string; chars=string.ascii_letters+string.digits+'!@_-'; print('Aa1!'+''.join(secrets.choice(chars) for _ in range(28)))"
 ```
 
 Đặt mật khẩu đó vào `MSSQL_SA_PASSWORD` trong `.env`. Để cấu hình `DATABASE_URL`,
@@ -78,6 +80,9 @@ Sao chép các giá trị được tạo vào `.env`. `AR_IMMS_DEV_PASSWORD` đ�
 động đồng bộ vào database cho 3 tài khoản mẫu (`admin`, `operator`, `technician`)
 mỗi lần khởi động mà không cần chạy script đặt mật khẩu riêng.
 
+Cơ chế đồng bộ chỉ dành cho phát triển và bị tắt khi `AR_IMMS_ENV` hoặc `FLASK_ENV`
+là `production`. Không ghi đè `.env` đã cấu hình khi chạy lại hướng dẫn.
+
 ## 3. Khởi động SQL Server và tạo schema
 
 Trong PowerShell tại thư mục repository:
@@ -100,7 +105,8 @@ Kịch bản tạo backup tạm database `master`, xác minh backup bằng
 `RESTORE VERIFYONLY`, xác nhận file xuất hiện trong `backups/` trên host, rồi
 xóa file kiểm thử. Kết quả mong đợi là ba dòng `PASS` cho Agent, memory limit
 4 GiB và bind mount backup. Có thể chạy lại script; mỗi lượt dùng tên backup
-tạm riêng. Để tạo backup giữ lại, dùng SSMS hoặc chạy T-SQL sau trên SQL Server:
+tạm riêng. Sau khi đã tạo schema `AR_IMMS` ở bước dưới, có thể tạo backup giữ lại
+bằng SSMS hoặc T-SQL sau trên SQL Server:
 
 ```sql
 BACKUP DATABASE [AR_IMMS]
@@ -117,9 +123,9 @@ SSMS hỏi về mã hóa/chứng chỉ cho máy local, chọn tin cậy server c
 
 Mở SSMS và thực thi các migration theo thứ tự duy nhất trong
 [database/MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md).
-Chỉ chạy script trong `database/migrations/`; verifier, benchmark và operations
-được phân loại riêng tại [database/README.md](../database/README.md). Không chạy
-`database/operations/00_reset.sql` trên database đang dùng. Sau khi chạy đủ các script trên và đặt `AR_IMMS_DEV_PASSWORD`
+Chỉ chạy script trong `database/canonical/`; verifier, benchmark và operations
+được phân loại riêng tại [database/database.md](../database/database.md). Không chạy
+`database/verification/operations/00_reset.sql` trên database đang dùng. Sau khi chạy đủ các script trên và đặt `AR_IMMS_DEV_PASSWORD`
 trong `.env`, mật khẩu demo của `admin`, `operator`, `technician` sẽ tự đồng bộ khi Flask khởi động.
 
 ## 4. Cài và khởi động Flask
@@ -172,7 +178,7 @@ npm run build
 npm run dev
 ```
 
-Mở `http://localhost:3000`, đăng nhập bằng tài khoản demo. Next.js chỉ là BFF:
+Mở `http://localhost:3000`, đăng nhập bằng tài khoản demo. Next.js cung cấp UI và BFF:
 mọi request `/api/*` được chuyển tiếp sang Flask, không có kết nối SQL Server
 trực tiếp và không cần cấu hình database trong `web/`.
 
@@ -184,6 +190,10 @@ Invoke-RestMethod http://localhost:3000/api/health
 
 Kết quả mong đợi giống `/health` của Flask. Nếu trả 503, kiểm tra `BACKEND_URL`
 và việc Flask đang chạy.
+
+Collector cần cài requirements riêng và cấu hình `collector/.env`; xem
+[hướng dẫn collector](../collector/README.md). Batch và nhiệt độ mô phỏng được bật
+trong file mẫu, không nên mô tả mọi chỉ số là số đo cảm biến thật.
 
 ## 7. Xác nhận trên ít nhất hai máy
 
@@ -221,4 +231,3 @@ Kết quả Máy 1 là bằng chứng lịch sử tại commit/thời điểm n�
 - **Backup không thấy hoặc không ghi được**: bảo đảm thư mục `backups/` nằm cạnh
   `compose.yaml`, Docker Desktop có quyền truy cập repository, và T-SQL dùng
   đường dẫn trong container `/var/opt/mssql/backups`.
-

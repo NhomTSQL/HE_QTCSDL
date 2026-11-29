@@ -36,14 +36,19 @@ Procedure có nhiều bước ghi phải xác định transaction boundary và r
 - `node_latest_metrics` phục vụ đọc snapshot mới nhất.
 - `telemetry_metrics` có partition theo tháng khi script scale được áp dụng.
 - `NCCI_telemetry_analytics` phục vụ tổng hợp analytics quy mô lớn.
-- Login ứng dụng `ar_imms_app` dùng role quyền tối thiểu theo script tương ứng.
+- Script `23` cấp role EXECUTE cho user `ar_imms_app` và chặn thao tác trực tiếp
+  trên bảng theo quyền. Mặc định script tạo USER WITHOUT LOGIN vì biến password
+  SQLCMD rỗng; không có nghĩa tài khoản đăng nhập hoặc `DATABASE_URL` của ứng dụng
+  đã được chuyển sang user này. `.env.example` hiện vẫn minh họa kết nối `sa`.
 - Index chỉ được đánh giá cùng truy vấn mục tiêu và số đo IO/thời gian.
 
 ## Cài đặt và kiểm chứng
 
-- Cài theo [database/README.md](../database/README.md) và [MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md).
+- Cài theo [database/database.md](../database/database.md) và [MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md).
 - ERD/3NF: [ERD-DATA-DICTIONARY.md](ERD-DATA-DICTIONARY.md).
 - Backup/restore: [BACKUP-TEST-CASES.md](BACKUP-TEST-CASES.md).
 - Không gọi benchmark, restore drill hoặc reset là migration thường.
 
-
+Nghiệp vụ restart container trong source là cập nhật mô hình SQL và audit, chưa
+điều khiển Docker thật. Analytics/PUE dùng hệ số làm mát giả định `0.42`; không
+trình bày kết quả này như phép đo năng lượng thực tế.

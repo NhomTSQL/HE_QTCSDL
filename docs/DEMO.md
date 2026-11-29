@@ -1,11 +1,12 @@
 # Kịch bản demo AR-IMMS
 
-Mục tiêu: chứng minh luồng `collector → Flask API → SQL Server`.
+Mục tiêu: chứng minh luồng `collector → Flask API → SQL Server`. Đây là kịch bản
+thực hiện, không phải xác nhận mọi bước đã chạy; xem [STATUS.md](STATUS.md).
 
 ## Chuẩn bị
 
 - SQL Server Docker đang ở trạng thái `healthy`.
-- Đã chạy schema, seed và `database/migrations/08_dev_node_api_key.sql`.
+- Đã chạy schema, seed và `database/canonical/08_dev_node_api_key.sql`.
 - Đã cài dependency trong `backend/requirements.txt`.
 - Có `.env` cục bộ với `DATABASE_URL`.
 
@@ -70,8 +71,8 @@ Kết quả test phụ thuộc môi trường và phiên bản code. Không dùn
 2. Đăng nhập lần lượt bằng `admin`, `operator`, `technician` (mật khẩu là giá trị `AR_IMMS_DEV_PASSWORD` trong `.env`), trình diễn chuyển đổi ngôn ngữ **EN / VI** và danh mục phân hệ trên cả desktop lẫn mobile drawer.
 3. **Tổng quan & Digital Twin**: Duyệt cây 5 cấp (`Site → Room → Rack → Node → Container`), xem cập nhật real-time qua SSE, cấu hình ngưỡng cảnh báo, xác nhận cảnh báo và tạo ticket.
 4. **Việc của tôi & Bàn giao ca**: Đăng nhập `technician` để nhận việc, thêm ghi chú bàn giao ca (`shift_handover_notes`), gửi yêu cầu đóng ticket (`PENDING_CLOSURE`), sau đó dùng `operator`/`admin` duyệt đóng (`CLOSED`) và kiểm tra ghi nhận lịch sử bảo trì.
-5. **Quét AR / QR**: Chọn hoặc quét marker testbed, xem HUD thông số trực tiếp và khởi động lại container có kiểm tra quyền BOLA (`usp_authorize_container_restart`).
-6. **Tài sản & Bảo trì / Báo cáo & PUE**: Kiểm tra hạn bảo hành, phân tích PUE, capacity theo Rack và xuất file CSV UTF-8 BOM.
+5. **Quét AR / QR**: Chọn hoặc quét marker testbed, xem HUD. Nút restart kiểm tra quyền BOLA (`usp_authorize_container_restart`) rồi cập nhật mô hình SQL/audit; không gửi lệnh tới Docker Engine.
+6. **Tài sản & Bảo trì / Báo cáo & PUE**: Kiểm tra hạn bảo hành, PUE ước tính theo hệ số làm mát `0.42`, capacity theo Rack và xuất CSV UTF-8 BOM. Không trình bày PUE hoặc nhiệt độ mô phỏng như số đo cảm biến thật.
 7. **Quản trị & Audit**: Xem nhật ký bất biến (`audit_logs`), thử sửa/xóa trực tiếp trong SSMS để chứng minh trigger `trg_audit_logs_immutable` chặn với mã lỗi `51090`; trình diễn quản lý phiên đăng nhập và MFA TOTP.
 
 ## Checklist câu hỏi vấn đáp CSDL (SSMS)

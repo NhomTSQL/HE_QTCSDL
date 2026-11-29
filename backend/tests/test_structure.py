@@ -29,6 +29,15 @@ class RepositoryStructureTests(unittest.TestCase):
         }
         self.assertTrue(all((ROOT / path).is_file() for path in expected))
 
+    def test_old_backend_copies_are_removed(self):
+        old_copies = (
+            "auth.py", "dashboard_api.py", "extensions.py", "security.py",
+            "load_test_ingest.py", "test_auth_api.py", "test_dashboard_api.py",
+            "test_security_regressions.py", "test_telemetry_api.py",
+        )
+        for name in old_copies:
+            self.assertFalse((ROOT / "backend" / name).exists(), name)
+
 
 if __name__ == "__main__":
     unittest.main()

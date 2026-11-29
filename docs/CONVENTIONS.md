@@ -35,8 +35,8 @@ di chuyển object trong một thay đổi không liên quan.
 ## Script database
 
 - Repo giữ nguyên số thứ tự các script, hiện được phân nhóm trong
-  `database/migrations/`, `database/tests/`, `database/benchmarks/` và
-  `database/operations/`. Migration mới tiếp tục chuỗi số hiện tại và được thêm
+  `database/canonical/`, `database/verification/tests/`, `database/verification/benchmarks/` và
+  `database/verification/operations/`. Migration mới tiếp tục chuỗi số hiện tại và được thêm
   vào đúng nhóm; không tạo chuỗi migration song song hoặc đổi số file cũ.
 - Script thiết lập/schema/object nên chạy lại an toàn khi có thể; dùng
   `CREATE OR ALTER` cho procedure, function, view và trigger khi SQL Server
@@ -46,7 +46,7 @@ di chuyển object trong một thay đổi không liên quan.
 - Seed phải xác định, có thể chạy lại và không chứa mật khẩu thật. Hash mẫu
   hiện tại là placeholder, không dùng cho môi trường thực.
 - Chạy verifier/test sau khi áp dụng script. Hướng dẫn hiện có ở
-  [MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md) và [database/README.md](../database/README.md).
+  [MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md) và [database/database.md](../database/database.md).
 
 ## Backend và hợp đồng API
 
@@ -86,4 +86,3 @@ benchmark, backup và restore. Đây là hiện trạng cần được giữ ổ
 đặt tên ở trên áp dụng cho object mới. Không đổi tên object hoặc di chuyển
 migration hiện hữu chỉ để đồng nhất hình thức. Thay đổi lớn cần migration,
 kiểm thử và cập nhật ERD/từ điển dữ liệu, backend cùng hướng dẫn chạy.
-

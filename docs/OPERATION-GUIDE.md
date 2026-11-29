@@ -6,9 +6,17 @@
 2. Chạy `docker compose up -d sqlserver`.
 3. Xác nhận `docker compose ps` báo healthy.
 4. Kiểm tra `.env` cục bộ và ODBC Driver 18.
-5. Chạy migration theo [database/README.md](../database/README.md).
+5. Nếu cài mới/nâng cấp schema, chạy migration theo [database/database.md](../database/database.md).
 6. Khởi động Flask, sau đó web và collector.
 7. Gọi `/health` trước khi demo.
+
+Trước lần chạy collector đầu tiên, sao chép `collector/.env.example` thành
+`collector/.env` và đặt `API_KEY`, `NODE_ID` đúng agent. Không ghi đè cấu hình đã
+có. Mẫu bật batch, đồng bộ container/host và nhiệt độ mô phỏng khi thiếu cảm biến.
+
+`py backend/app.py` bind mọi interface (`0.0.0.0:5000`), debug tắt. Chạy Flask
+CLI với `--host 127.0.0.1` nếu chỉ cần truy cập trên máy cục bộ. Biến `FLASK_HOST`
+không được entrypoint Python trực tiếp đọc.
 
 ## Backup và restore
 
@@ -45,5 +53,3 @@ docker compose stop sqlserver
 ```
 
 Không dùng `docker compose down -v` nếu cần giữ volume/database local.
-
-

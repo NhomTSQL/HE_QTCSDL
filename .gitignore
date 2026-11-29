@@ -19,12 +19,12 @@ node_modules/
 /backups/*.bak
 /backups/*.trn
 
-# Keep SQL scripts and database documentation under version control
-/database/*
-!/database/*.sql
-!/database/*.md
-!/database/
-
+# Version SQL source directories; ignore database binary artifacts.
+*.bak
+*.trn
+*.mdf
+*.ldf
+.verification/
 
 *.pyc
 

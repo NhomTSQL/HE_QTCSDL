@@ -2,6 +2,11 @@
 
 Mục tiêu: báo cáo tốc độ ghi khi gửi vài chục dòng/giây, không có lỗi.
 
+Đây là ghi chép load test lịch sử; ngày/commit và log gốc chưa được đối chiếu
+trong lần rà soát tài liệu 2026-11-29. Python 3.9 và kết quả phía dưới không phải
+xác nhận tương thích/hiệu năng của source hiện tại. Kết quả mới có bằng chứng nằm
+ở [TEST-PLAN-AND-REPORT.md](TEST-PLAN-AND-REPORT.md).
+
 ## 1. Môi trường đo
 
 | Hạng mục | Giá trị |
@@ -10,17 +15,19 @@ Mục tiêu: báo cáo tốc độ ghi khi gửi vài chục dòng/giây, không
 | SQL Server | Enterprise Developer 64-bit, instance `SQLDEV` trên Windows |
 | Backend | Flask (`flask --app app run --port 5000`), **debug tắt**, server phát triển 1 tiến trình |
 | Python | 3.9, thư viện `requests` cho client |
-| Dữ liệu | Agent demo `demo-node-key-001` (`database/migrations/08_dev_node_api_key.sql`) |
+| Dữ liệu | Agent demo `demo-node-key-001` (`database/canonical/08_dev_node_api_key.sql`) |
 | Cấu hình client | 20 luồng song song, giữ nhịp theo từng mức tải |
 
 Mỗi request ghi 1 chỉ số vào `telemetry_metrics` qua `usp_record_telemetry`.
-Giá trị sinh ngẫu nhiên **dưới ngưỡng cảnh báo** (CPU 10–60, RAM 20–70, đĩa 15–70, nhiệt độ 30–60)
-nên không đổi trạng thái node và không sinh alert.
+Giá trị sinh ngẫu nhiên CPU 10–60, RAM 20–70, đĩa 15–70 và nhiệt độ 30–60.
+Cần đối chiếu với ngưỡng thực tế trước khi chạy; ngưỡng có thể đã được người dùng
+đổi. Request vẫn cập nhật heartbeat và có thể phục hồi trạng thái/giải quyết alert;
+không bảo đảm mọi trạng thái Node/alert giữ nguyên.
 
 ## 2. Cách chạy lại
 
-1. Bật SQL Server + SQL Server Agent, chạy `database/01..05` và `08_dev_node_api_key.sql`.
-2. Cửa sổ 1 (backend): `cd backend` → `flask --app app run --port 5000`; kiểm tra `http://127.0.0.1:5000/health`.
+1. Bật SQL Server + SQL Server Agent, chạy bộ script `database/canonical/` theo `database/MIGRATION_GUIDE_SQLSERVER.md` (bao gồm agent demo `08_dev_node_api_key.sql`).
+2. Cửa sổ 1, từ gốc repo: `.\.venv\Scripts\python.exe -m flask --app backend.app run --host 127.0.0.1 --port 5000`; kiểm tra `http://127.0.0.1:5000/health`. Cài cả `backend/requirements.txt` và `collector/requirements.txt` vì client cần `requests`.
 3. Ghi mốc trước khi chạy (SSMS, DB `AR_IMMS`):
    ```sql
    SELECT COUNT(*) AS so_dong_truoc, MAX(id) AS id_lon_nhat_truoc FROM telemetry_metrics;
@@ -32,7 +39,8 @@ nên không đổi trạng thái node và không sinh alert.
    SELECT COUNT(*) AS so_dong_sau FROM telemetry_metrics;
    SELECT COUNT(*) AS so_alert_sau FROM alerts;
    ```
-6. Dọn dữ liệu test: `DELETE FROM telemetry_metrics WHERE id > <id_lon_nhat_truoc>;`
+6. Chỉ dọn trong DB thử nghiệm riêng. Không xóa theo khoảng `id` trên DB dùng
+   chung: các collector khác có thể đã ghi thêm dữ liệu trong cùng khoảng đó.
 
 ## 3. Test case
 
@@ -42,10 +50,10 @@ nên không đổi trạng thái node và không sinh alert.
 | LT-02 | Gửi 30 req/s trong 20 giây (600 request) | 600 phản hồi 201, 0 lỗi |
 | LT-03 | Gửi 50 req/s trong 30 giây (1500 request) | 1500 phản hồi 201, 0 lỗi |
 | LT-04 | Đối chiếu DB | `so_dong_sau - so_dong_truoc` = tổng số phản hồi 201 |
-| LT-05 | Không tác dụng phụ | `so_alert` và trạng thái node không đổi |
+| LT-05 | Kiểm tra tác dụng phụ | Đối chiếu ngưỡng, heartbeat và alert trước/sau; giải thích mọi thay đổi thay vì giả định Node không đổi |
 | LT-06 | Chạy lại script lần 2 | Kết quả tương tự, LT-04 vẫn khớp |
 
-## 4. Kết quả đo (lần chạy dùng `127.0.0.1`)
+## 4. Số liệu lịch sử được ghi lại (chưa tái kiểm chứng)
 
 | Mức tải mục tiêu (req/s) | Số gửi | Số 201 | Tốc độ ghi thực tế (req/s) | p50 (ms) | p95 (ms) | p99 (ms) | Lỗi |
 |---:|---:|---:|---:|---:|---:|---:|---|

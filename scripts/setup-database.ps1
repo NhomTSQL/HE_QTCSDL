@@ -23,7 +23,7 @@ param(
     [switch]$DryRun
 )
 
-# Canonical install order from database/README.md. Reset/test/benchmark/restore scripts
+# Canonical install order from database/MIGRATION_GUIDE_SQLSERVER.md. Reset/test/benchmark/restore scripts
 # are intentionally excluded and must never run here.
 $ScriptOrder = @(
     '01_create_database.sql',
@@ -72,13 +72,15 @@ foreach ($file in $ScriptOrder) {
 
     Write-Host ("[RUN] {0}" -f $file) -ForegroundColor Green
 
+    # A fresh install cannot connect to AR_IMMS until script 01 creates it.
+    $scriptDatabase = if ($file -eq '01_create_database.sql') { 'master' } else { $Database }
+
     if ($Provider -eq 'Sqlcmd') {
-        $connection = "Server=$Server;Database=$Database"
         if ($Credential) {
-            $result = & sqlcmd -S $Server -d $Database -U $Credential.UserName -P $Credential.GetNetworkCredential().Password -i "$path" -b
+            $result = & sqlcmd -S $Server -d $scriptDatabase -C -U $Credential.UserName -P $Credential.GetNetworkCredential().Password -i "$path" -b
         }
         else {
-            $result = & sqlcmd -S $Server -d $Database -E -i "$path" -b
+            $result = & sqlcmd -S $Server -d $scriptDatabase -C -E -i "$path" -b
         }
 
         if ($LASTEXITCODE -ne 0) {
@@ -88,28 +90,23 @@ foreach ($file in $ScriptOrder) {
         }
     }
     else {
-        # PowerShell 5.1+ module provider; keeps credential handling inside SqlConnection.
-        $password = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
-            [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Credential.Password))
-
-        $connectionString = "Server=$Server;Database=$Database;User Id=$($Credential.UserName);Password=$password;TrustServerCertificate=True;"
-
-        $sql = Get-Content -Path $path -Raw
+        # The module understands GO batches and SQLCMD commands such as :setvar.
+        # Raw SqlCommand.ExecuteNonQuery cannot execute these script files.
         try {
-            $connection = New-Object System.Data.SqlClient.SqlConnection($connectionString)
-            $connection.Open()
-            $command = $connection.CreateCommand()
-            $command.CommandText = $sql
-            $command.CommandTimeout = 300
-            $command.ExecuteNonQuery() | Out-Null
+            $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new()
+            $builder['Data Source'] = $Server
+            $builder['Initial Catalog'] = $scriptDatabase
+            $builder['User ID'] = $Credential.UserName
+            $builder['Password'] = $Credential.GetNetworkCredential().Password
+            $builder['TrustServerCertificate'] = $true
+            $builder['Encrypt'] = $true
+            Invoke-Sqlcmd -ConnectionString $builder.ConnectionString -InputFile $path `
+                -AbortOnError -QueryTimeout 300 -ErrorAction Stop | Out-Null
         }
         catch {
             $Errors += $file
             Write-Error "FAILED: $file`n$($_.Exception.Message)"
             break
-        }
-        finally {
-            if ($null -ne $connection) { $connection.Dispose() }
         }
     }
 }

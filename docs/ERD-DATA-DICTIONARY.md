@@ -1,13 +1,16 @@
 # ERD v1 và từ điển dữ liệu AR-IMMS
 
 Phiên bản này mô tả schema SQL Server đầy đủ gồm **32 bảng**: **25 bảng nghiệp vụ lõi**
-trong `database/migrations/02_create_tables.sql` (cây Digital Twin `Site → Room → Rack → Node → Container`,
+trong `database/canonical/02_create_tables.sql` (cây Digital Twin `Site → Room → Rack → Node → Container`,
 RBAC, telemetry/cảnh báo, ticket bảo trì, tài sản và audit), **2 bảng kiến trúc mở rộng**
-trong `database/migrations/22_scale_architecture.sql` (`node_latest_metrics`, `telemetry_metrics_archive_staging`),
-và **5 bảng bảo mật, phiên đăng nhập & bàn giao ca** trong `database/migrations/25_password_recovery.sql`
+trong `database/canonical/22_scale_architecture.sql` (`node_latest_metrics`, `telemetry_metrics_archive_staging`),
+và **5 bảng bảo mật, phiên đăng nhập & bàn giao ca** trong `database/canonical/25_password_recovery.sql`
 (`auth_sessions`, `account_access_requests`, `password_recovery_codes`, `mfa_backup_codes`, `shift_handover_notes`).
 
 ## ERD
+
+Sơ đồ dưới đây thể hiện 25 bảng lõi. Bảy bảng mở rộng và các cột được thêm sau
+script `02` được mô tả ở phần mở rộng bên dưới, không được vẽ đầy đủ trong sơ đồ này.
 
 ```mermaid
 erDiagram
@@ -127,23 +130,30 @@ Các cột thời gian có default dùng `SYSUTCDATETIME()` nếu không ghi ch�
 | `node_latest_metrics` | `node_id` (`int`, PK/FK → `nodes.id`, NN); `metric_type_id` (`int`, PK/FK → `metric_types.id`, NN); `value` (`float`, NN); `timestamp` (`datetime2`, NN) | Bảng snapshot O(1) lưu giá trị mới nhất theo từng `(node_id, metric_type_id)` cho Dashboard. |
 | `telemetry_metrics_archive_staging` | Cấu trúc đồng nhất với `telemetry_metrics` trên `PS_TelemetryMonth` | Bảng staging phục vụ `SWITCH PARTITION` xóa/lưu trữ dữ liệu telemetry theo tháng (`usp_purge_telemetry_partition`). |
 | `auth_sessions` | `jti` (`char(36)`, PK, NN); `user_id` (`int`, FK → `users.id`, NN); `issued_at`, `expires_at` (`datetime2`, NN); `revoked_at` (`datetime2`, NULL) | Theo dõi phiên JWT đang hoạt động để thu hồi ngay khi đăng xuất, đổi mật khẩu hoặc đổi vai trò. |
-| `account_access_requests` | `id` (`int`, PK, identity); `username`, `email`, `full_name`, `requested_role`, `note`, `source_ip_hash` (`char(64)`, NN); `status` (`PENDING`/`APPROVED`/`REJECTED`); `reviewed_by_user_id` (`int`, FK → `users.id`, NULL) | Lưu yêu cầu cấp tài khoản mới để Admin phê duyệt qua `usp_review_account_access_request`. |
+| `account_access_requests` | `id` (`int`, PK, identity); `username`, `requested_role` (`nvarchar(50)`, NN); `email`, `full_name` (`nvarchar(100)`, NN); `note` (`nvarchar(500)`, NULL); `source_ip_hash` (`char(64)`, NN); `status` (`nvarchar(20)`, NN, default `PENDING`, CHECK `PENDING`/`APPROVED`/`REJECTED`); `reviewed_by_user_id` (`int`, FK → `users.id`, NULL); `reviewed_at` (`datetime2`, NULL); `created_at` (`datetime2`, NN) | Lưu yêu cầu cấp tài khoản mới để Admin phê duyệt qua `usp_review_account_access_request`. |
 | `password_recovery_codes` | `user_id` (`int`, PK/FK → `users.id`, NN); `code_hash` (`char(64)`, NN, UQ); `password_fingerprint` (`binary(32)`, NN); `expires_at` (`datetime2`, NN) | Mã khôi phục mật khẩu một lần gắn fingerprint mật khẩu hiện tại, hết hạn sau 15 phút. |
 | `mfa_backup_codes` | `user_id` (`int`, PK/FK → `users.id`, NN); `code_hash` (`char(64)`, PK, NN); `created_at` (`datetime2`, NN); `used_at` (`datetime2`, NULL) | 10 mã dự phòng dùng một lần khi bật TOTP MFA cho tài khoản Administrator. |
 | `shift_handover_notes` | `id` (`bigint`, PK, identity); `user_id` (`int`, FK → `users.id`, NN); `username` (`nvarchar(50)`, NN); `note` (`nvarchar(1000)`, NN); `created_at` (`datetime2`, NN) | Sổ ghi chú bàn giao ca trực giữa các kíp vận hành / kỹ thuật viên. |
 
 ## Kiểm thử và chạy lại
 
-1. Chạy các migration `01`–`05` trong `database/migrations/` theo thứ tự trong
+Script `25` còn thêm vào `users`: `security_version` (`int`, NN, default 1),
+`mfa_enabled` (`bit`, NN, default 0), `mfa_secret_encrypted` và
+`mfa_setup_secret_encrypted` (`varbinary(512)`, NULL). Bảng `users` ở phần lõi
+mô tả các cột trước phần mở rộng này.
+
+1. Chạy các migration `01`–`05` trong `database/canonical/` theo thứ tự trong
    [migration guide](../database/MIGRATION_GUIDE_SQLSERVER.md).
 2. Chạy lại nhóm migration 01–05 lần nữa để kiểm tra tính lặp an toàn; bước 02 sẽ
    chuyển các cột cũ sang quan hệ mới trong transaction và không xóa dữ liệu nếu
    gặp JSON không ánh xạ được.
-3. Chạy `database/tests/06_verify_seed_data.sql`: kỳ vọng thông báo `PASS` và không
+3. Chạy `database/verification/tests/06_verify_seed_data.sql`: kỳ vọng thông báo `PASS` và không
    có lỗi.
-4. Chạy `database/tests/07_test_normalized_schema.sql`: kỳ vọng ba thông báo `PASS`;
+4. Chạy `database/verification/tests/07_test_normalized_schema.sql`: kỳ vọng ba thông báo `PASS`;
    số đo hợp lệ tạo cảnh báo, đơn vị sai bị từ chối và FK từ chối metric không tồn tại.
 
-Kiểm thử đầy đủ yêu cầu SQL Server Developer/SQL Server 2016+ với compatibility
-level 130 trở lên (hỗ trợ `OPENJSON`).
+Để cài đầy đủ 32 bảng và các object mở rộng, chạy toàn bộ 19 migration theo guide,
+không chỉ nhóm 01–05. Môi trường mục tiêu/đã kiểm chứng là SQL Server 2022 Developer
+trong `compose.yaml`. `OPENJSON` cần compatibility level phù hợp; điều đó không
+đồng nghĩa toàn bộ bộ script đã được xác nhận trên SQL Server 2016 hoặc bản cũ.
 

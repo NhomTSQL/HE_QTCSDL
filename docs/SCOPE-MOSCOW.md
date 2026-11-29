@@ -27,6 +27,10 @@ phục vụ việc trình diễn luồng nghiệp vụ qua CSDL.
 
 ## MoSCoW
 
+Các tên Epic, nhãn tuần và quy ước CSV dưới đây xuất phát từ kế hoạch nhóm đã ghi
+trước đây. Repo hiện không kèm CSV để đối chiếu và lần rà soát này không truy cập
+Jira; không coi chúng là xác nhận trạng thái board hoặc phân công hiện tại.
+
 ### Must — bắt buộc cho bản nộp
 
 | Dòng công việc (Epic Jira) | Phạm vi |
@@ -55,13 +59,13 @@ Các mục dưới đây được mô tả là có trong source hiện tại; tr
 
 ### Could — mở rộng/Design to Scale
 
-- **Nonclustered Columnstore Index `NCCI_telemetry_analytics`** (`database/migrations/22_scale_architecture.sql`) kết hợp Covering Index `IX_telemetry_node_metric_time_inc` tối ưu truy vấn phân tích/báo cáo quy mô lớn (giảm CPU/IO qua Columnstore Segment Reads).
+- **Nonclustered Columnstore Index `NCCI_telemetry_analytics`** (`database/canonical/22_scale_architecture.sql`) và Covering Index `IX_telemetry_node_metric_time_inc` là các phương án tối ưu cần đo theo từng truy vấn. Không suy ra Columnstore luôn giảm elapsed time; xem kết quả benchmark đã ghi.
 - **Kiến trúc chịu tải & mở rộng (Design to Scale)**:
   - Bảng snapshot O(1) `dbo.node_latest_metrics` + cập nhật `dbo.vw_latest_telemetry` giúp đọc trạng thái mới nhất tức thời không cần quét bảng lịch sử.
   - Phân vùng bảng `telemetry_metrics` theo tháng (`PF_TelemetryMonth` / `PS_TelemetryMonth`) và lưu trữ/xóa tức thời bằng `SWITCH PARTITION` (`dbo.usp_purge_telemetry_partition`).
   - Batch telemetry ingest (`POST /telemetry/batch`, BFF `/api/telemetry/batch`, `usp_record_telemetry_batch` qua `OPENJSON`, collector `USE_BATCH=1` tự fallback `404/405`).
   - Phân trang phía server (`OFFSET...FETCH` với `limit/offset` và bộ lọc `node_id`/`rack_id` trên `usp_list_nodes_latest`, `usp_list_alerts`, `usp_list_tickets`, `usp_list_audit_logs`).
-  - Tách tài khoản ứng dụng quyền tối thiểu `ar_imms_app` (`database/migrations/23_least_privilege_login.sql`) và benchmark quy mô lớn (`database/benchmarks/24_scale_benchmark_1m.sql`); số liệu benchmark chỉ có giá trị trong môi trường đã ghi nhận.
+  - Tách tài khoản ứng dụng quyền tối thiểu `ar_imms_app` (`database/canonical/23_least_privilege_login.sql`) và benchmark quy mô lớn (`database/verification/benchmarks/24_scale_benchmark_1m.sql`); số liệu benchmark chỉ có giá trị trong môi trường đã ghi nhận.
   - Tối ưu UI: tab-aware lazy polling, SSE debounce `1500ms`, lưu phiên làm việc `sessionStorage`, phân trang `25` mục/trang và xuất báo cáo CSV (UTF-8 BOM).
 
 ### Won't — ngoài phạm vi phiên bản này
@@ -73,6 +77,10 @@ Các mục dưới đây được mô tả là có trong source hiện tại; tr
 
 Thay đổi mục Won't cần được nhóm thống nhất và cập nhật tài liệu cùng backlog
 trước khi nhận việc.
+
+Giới hạn của phần đã có code: PUE dùng hệ số giả định `0.42`; nút restart
+container chỉ cập nhật mô hình SQL/audit; quét mã tự động cần `BarcodeDetector`
+và camera khả dụng. Đây không phải cam kết số đo điện năng hoặc điều khiển Docker thật.
 
 ## Mốc và nguyên tắc chốt
 

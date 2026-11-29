@@ -2,6 +2,10 @@
 
 ## Mục đích và nguồn theo dõi
 
+Thông tin CSV/Epic/vai trò trong tài liệu này được ghi từ kế hoạch trước đây.
+Repo hiện không kèm CSV và chưa đối chiếu Jira trong lần rà soát 2026-11-29;
+các cấu hình WIP/board dưới đây vẫn là đề xuất cho tới khi nhóm xác nhận.
+
 Nhóm kéo công việc liên tục qua Jira Kanban; không chia backlog thành sprint.
 CSV import Jira là bản khởi tạo backlog với 10 Epic và các nhãn MoSCoW,
 workstream, tuần dự kiến và vai trò. Sau khi nhập, Jira theo dõi issue và trạng

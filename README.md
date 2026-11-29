@@ -20,7 +20,7 @@ Python collector ──────HTTP + X-API-Key────> Flask REST API
 
 ## Mục lục
 
-1. [Tính năng](#tính-năng)
+1. [Tính năng](#tính-năng-chính)
 2. [Cấu trúc dự án](#cấu-trúc-dự-án)
 3. [Yêu cầu](#yêu-cầu)
 4. [Cấu hình](#cấu-hình)
@@ -32,6 +32,9 @@ Python collector ──────HTTP + X-API-Key────> Flask REST API
 10. [Tài liệu liên quan](#tài-liệu-liên-quan)
 
 ## Tính năng chính
+
+Các mục dưới đây mô tả chức năng có trong source. Phần đã chạy kiểm chứng và
+giới hạn còn lại được ghi riêng tại [STATUS.md](docs/STATUS.md).
 
 ### Digital Twin và telemetry
 
@@ -49,7 +52,7 @@ Python collector ──────HTTP + X-API-Key────> Flask REST API
 
 - Next.js dashboard/BFF song ngữ EN/VI, SSE và fallback polling.
 - Mobile Web QR/marker lookup với HUD telemetry; không phải ứng dụng AR native.
-- PUE, capacity, telemetry trend, báo cáo phân cấp và CSV UTF-8 BOM.
+- PUE ước tính, capacity, telemetry trend, báo cáo phân cấp và CSV UTF-8 BOM.
 
 ### Security và vận hành database
 
@@ -63,8 +66,8 @@ AR-IMMS/
 ├── backend/       api/, core/, db/, tests/, tools/ và app.py entrypoint
 ├── collector/     psutil collector, retry/buffer và container telemetry
 ├── web/           Next.js UI/BFF
-├── database/      migrations/, tests/, benchmarks/, operations/
-├── scripts/       health/compose smoke checks
+├── database/      canonical/ và verification/{tests,benchmarks,operations}/
+├── scripts/       setup, smoke checks và kiểm chứng Developer cô lập
 ├── docs/          kiến trúc, vận hành, test và user guide
 ├── compose.yaml   SQL Server Developer + Agent cho local
 └── .env.example   mẫu biến môi trường, không chứa secret thật
@@ -75,7 +78,7 @@ AR-IMMS/
 - Windows 10/11 hoặc môi trường tương đương.
 - Docker Desktop và Docker Compose.
 - Python 3.11+ và Microsoft ODBC Driver 18 for SQL Server.
-- Node.js/npm cho dashboard.
+- Node.js >= 20.9.0 và npm cho dashboard (theo `engines` của Next.js đang cài).
 - Git.
 
 ## Cấu hình
@@ -88,6 +91,8 @@ Copy-Item .env.example .env
 
 Tối thiểu cần cấu hình `DATABASE_URL`, `JWT_SECRET_KEY` và các secret được khai báo trong `.env.example`. Đặt mật khẩu demo cục bộ qua `AR_IMMS_DEV_PASSWORD` (tối thiểu 8 ký tự). Không commit `.env`.
 
+Chỉ sao chép file mẫu khi chưa có cấu hình cục bộ; không ghi đè `.env` đang dùng.
+
 Nếu mật khẩu có ký tự đặc biệt trong connection string, URL-encode giá trị đó. Xem [docs/SETUP-WINDOWS.md](docs/SETUP-WINDOWS.md) để biết cấu hình Windows đầy đủ.
 
 ## Khởi động SQL Server
@@ -97,15 +102,14 @@ docker compose up -d sqlserver
 docker compose ps
 ```
 
-Đợi service báo healthy, sau đó chạy các script theo [database/README.md](database/README.md). Không chạy reset trên database đang dùng.
+Đợi service báo healthy, sau đó chạy các script theo [database/database.md](database/database.md). Không chạy reset trên database đang dùng.
 
 ## Chạy backend
 
 ```powershell
 py -m venv .venv
-.venv\Scripts\Activate.ps1
-py -m pip install -r backend/requirements.txt
-py backend/app.py
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe backend/app.py
 ```
 
 Kiểm tra:
@@ -120,16 +124,24 @@ Kết quả thành công:
 {"status":"healthy","database":"connected"}
 ```
 
+Entrypoint trên bind `0.0.0.0:5000`, debug tắt. Nếu chỉ cần truy cập trên máy này,
+dùng `.\.venv\Scripts\python.exe -m flask --app backend.app run --host 127.0.0.1 --port 5000`.
+
 ## Chạy collector
 
 Trong terminal khác, sau khi database và backend đã sẵn sàng:
 
 ```powershell
-py -m pip install -r collector/requirements.txt
-py collector/agent.py
+.\.venv\Scripts\python.exe -m pip install -r collector/requirements.txt
+Copy-Item collector/.env.example collector/.env
+# Sửa API_KEY và NODE_ID trong collector/.env cho khớp agent được cấp.
+.\.venv\Scripts\python.exe collector/agent.py
 ```
 
 Cấu hình endpoint, API key, chu kỳ và batch theo [collector/.env.example](collector/.env.example) và hướng dẫn trong [docs/OPERATION-GUIDE.md](docs/OPERATION-GUIDE.md).
+
+Nếu `collector/.env` đã có thì bỏ qua lệnh sao chép. Mẫu cấu hình bật nhiệt độ
+mô phỏng khi thiếu cảm biến; xem [collector/README.md](collector/README.md).
 
 ## Chạy web
 
@@ -181,7 +193,7 @@ Các test cần SQL Server phải được ghi rõ là chưa kiểm chứng nế
 | Tìm đúng tài liệu theo nhiệm vụ | [DOCUMENTATION-GUIDE.md](docs/DOCUMENTATION-GUIDE.md) |
 | Cài đặt Windows/ODBC/Docker | [SETUP-WINDOWS.md](docs/SETUP-WINDOWS.md) |
 | Kiến trúc module và luồng dữ liệu | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Database, migration và quyền | [DATABASE-SPECIFICATION.md](docs/DATABASE-SPECIFICATION.md), [database/README.md](database/README.md) |
+| Database, migration và quyền | [DATABASE-SPECIFICATION.md](docs/DATABASE-SPECIFICATION.md), [database/database.md](database/database.md) |
 | Vận hành backup/restore/Agent | [OPERATION-GUIDE.md](docs/OPERATION-GUIDE.md), [BACKUP-TEST-CASES.md](docs/BACKUP-TEST-CASES.md) |
 | Kế hoạch kiểm thử | [TEST-PLAN-AND-REPORT.md](docs/TEST-PLAN-AND-REPORT.md) |
 | Kịch bản demo/vấn đáp | [DEMO.md](docs/DEMO.md) |
@@ -197,4 +209,3 @@ Các test cần SQL Server phải được ghi rõ là chưa kiểm chứng nế
 - [Cài đặt Windows](docs/SETUP-WINDOWS.md)
 - [Phạm vi MoSCoW](docs/SCOPE-MOSCOW.md)
 - [Trạng thái có bằng chứng](docs/STATUS.md)
-

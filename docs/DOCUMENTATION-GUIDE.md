@@ -8,7 +8,7 @@ Bộ tài liệu AR-IMMS được chia theo người đọc và nhiệm vụ. Kh
 |---|---|
 | Clone và chạy local | [README.md](../README.md) → [SETUP-WINDOWS.md](SETUP-WINDOWS.md) |
 | Hiểu luồng hệ thống | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Cài SQL Server database | [database/README.md](../database/README.md) → [database/MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md) |
+| Cài SQL Server database | [database/database.md](../database/database.md) → [database/MIGRATION_GUIDE_SQLSERVER.md](../database/MIGRATION_GUIDE_SQLSERVER.md) |
 | Hiểu bảng/quan hệ/3NF | [ERD-DATA-DICTIONARY.md](ERD-DATA-DICTIONARY.md) → [DATABASE-SPECIFICATION.md](DATABASE-SPECIFICATION.md) |
 | Vận hành backup/restore/Agent | [OPERATION-GUIDE.md](OPERATION-GUIDE.md) → [BACKUP-TEST-CASES.md](BACKUP-TEST-CASES.md) |
 | Chạy hoặc viết test | [TEST-PLAN-AND-REPORT.md](TEST-PLAN-AND-REPORT.md) |
@@ -21,7 +21,7 @@ Bộ tài liệu AR-IMMS được chia theo người đọc và nhiệm vụ. Kh
 
 - **Cách chạy:** `README.md`, `SETUP-WINDOWS.md`, `database/MIGRATION_GUIDE_SQLSERVER.md`.
 - **Cấu trúc và luồng:** `ARCHITECTURE.md`.
-- **Database:** `database/README.md`, `DATABASE-SPECIFICATION.md`, ERD/data dictionary và T-SQL hiện hữu.
+- **Database:** `database/database.md`, `DATABASE-SPECIFICATION.md`, ERD/data dictionary và T-SQL hiện hữu.
 - **Test evidence:** `TEST-PLAN-AND-REPORT.md`, `STATUS.md`, log/kịch bản thực tế.
 - **Scope:** `SCOPE-MOSCOW.md`; backlog Jira là kế hoạch, không tự động là bằng chứng hoàn thành.
 - **Development rules:** `CLAUDE.md`, `CONVENTIONS.md`.
@@ -38,4 +38,3 @@ Phân biệt rõ:
 - **Historical:** kết quả ở commit/ngày cũ, không đại diện cho HEAD hiện tại.
 
 Không ghi số PASS lịch sử như kết quả hiện tại nếu chưa chạy lại.
-

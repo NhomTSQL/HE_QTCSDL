@@ -1,5 +1,9 @@
 # AR-IMMS security review — 2026-11-20
 
+Status note (documentation checked 2026-11-29): this is a historical targeted
+review, with current-source corrections noted below. Current verification is
+recorded in [STATUS.md](STATUS.md) and [TEST-PLAN-AND-REPORT.md](TEST-PLAN-AND-REPORT.md).
+
 ## Scope and evidence
 
 Reviewed Flask authentication/API handlers, Next.js BFF routes, browser token handling,
@@ -10,8 +14,9 @@ for this review. No authentication bypass or temporary production credentials we
 used for testing.
 
 This is a targeted source review with regression tests, not a complete penetration
-test, dependency audit, or certification. Database migrations below remain unverified
-on the live SQL Server.
+test, dependency audit, or certification. Later migration/integration checks ran
+in disposable Developer containers, not the existing local database; browser and
+production deployment verification remain incomplete.
 
 ## Confirmed findings and changes
 
@@ -22,7 +27,7 @@ on the live SQL Server.
 | AUTH-03 | High | SSE validated JWT signature but not a live session and did not recheck expiration/revocation during streaming. | Reuses the session validator; closes on expiration or failed validation at the next event/heartbeat (up to about 15 seconds). |
 | BOLA-01 | High | Technicians could target arbitrary ticket IDs for status changes, notes and closure requests. Role checking alone did not verify assignment. | Added SQL authorization guard before these mutations. Technicians require assigned, nonclosed work; operators/admins keep their existing global operational permissions. |
 | BOLA-02 | High | Any read-role user could request restart of any container by ID. | Field technicians now require an open/in-progress assigned ticket on that container's node. Admins/operators retain global restart permission. |
-| CONFIG-01 | High if exposed | Running Flask directly enabled the debugger while binding every interface. | Debug disabled; default bind is loopback. FLASK_HOST is an explicit deployment choice; production still requires a proper WSGI server. |
+| CONFIG-01 | High if exposed | Running Flask directly enabled the debugger while binding every interface. | Current `backend/app.py` disables debug but still binds `0.0.0.0:5000`. It does not read FLASK_HOST. Use Flask CLI with explicit `--host 127.0.0.1` for loopback; production requires a suitable deployment server. |
 | AUTH-04 | Medium | No API-level bound on repeated login/reset/MFA attempts or on password length. | Added a bounded, locked in-process attempt limiter and password input length validation. Production limitation described below. |
 | INPUT-01 | Medium | Truthy JSON arrays could produce attribute errors; malformed notification input could be interpreted as marking all messages read. String "false" could trigger collector key rotation. | JSON object boundary and 1 MiB request limit; notification fields restricted; rotate_key requires an actual boolean. |
 | DATA-01 | Medium | Account approval returned both the bootstrap password and the activation/recovery code. Sensitive responses did not consistently set no-store. | Bootstrap password removed from response. Flask responses and BFF upstream responses set no-store/nosniff. |
@@ -78,17 +83,18 @@ on the live SQL Server.
    JavaScript. Deployment HTTPS, CSP, third-party scripts, reverse proxy configuration
    and stored-token exposure were not comprehensively assessed.
 7. **Dependencies:** no successful registry-backed dependency/CVE audit was run.
-8. **Database and browser verification:** SQL authorization lock behavior,
-   migration execution, actual role matrix and browser interactions still need
-   integration tests against an isolated SQL Server.
+8. **Verification boundaries:** migrations and an HTTP role/ticket workflow were
+   exercised against isolated SQL Server Developer on 2026-11-29. Concurrent
+   authorization-lock behavior and browser interactions were not comprehensively
+   verified by those tests. The original local DB still has a credential mismatch.
 
 ## Apply and verify
 
 Back up the database and use a privileged migration identity in the intended
 environment. Apply, in order:
 
-1. database/migrations/25_password_recovery.sql
-2. database/migrations/26_security_hardening.sql
+1. database/canonical/25_password_recovery.sql
+2. database/canonical/26_security_hardening.sql
 3. Restart Flask with the updated dependencies/configuration and sign in again.
 
 Migration 26 includes the updated authentication procedure and session-role query.
@@ -105,7 +111,17 @@ From web:
     node --test tests/security.test.cjs
     npm.cmd run build
 
-Observed: 22 isolated security regression methods in `test_security_regressions.py` passed against mocked SQL; additionally, migrations `database/migrations/25_password_recovery.sql` and `database/migrations/26_security_hardening.sql` have been applied and verified on the local SQL Server instance with all 53 backend integration/regression tests passing, plus JSON 404/405/413 handlers and response security headers (`X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) configured in Flask and Next.js (`web/next.config.mjs`). 6 proxy/CSV security tests passed.
+Historical notes reported 53 backend tests against a local SQL Server; that count
+is not the current suite and was not re-established by this documentation check.
+Recorded 2026-11-29 evidence instead shows 60 backend tests passing without skips
+in an isolated Developer container, 6 proxy/CSV tests, and later 30 isolated backend
+tests after duplicate cleanup (including 22 security regression methods). The
+suite now defines 61 backend tests; no full 61-test integration result is claimed.
+
+Current source sets JSON 404/405/413 handlers and Flask `X-Frame-Options: DENY`,
+`Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`. Next.js config separately sets its response headers,
+including `Permissions-Policy`; do not assume Flask sets every Next.js header.
 
 ## Reference criteria
 
