@@ -31,6 +31,13 @@ Python collector ──────HTTP + X-API-Key────> Flask REST API
 9. [Kiểm tra](#kiểm-tra)
 10. [Tài liệu liên quan](#tài-liệu-liên-quan)
 
+## Nguyên tắc triển khai
+
+- Database triển khai là SQL Server Developer; không dùng PostgreSQL/SQLite thay thế.
+- Không commit `.env`, mật khẩu hoặc khóa bí mật. Mỗi máy dùng mật khẩu SQL Server riêng.
+- Backend chỉ truy cập DB qua stored procedure. Next.js không kết nối SQL Server.
+- Hash mật khẩu trong dữ liệu seed chỉ là placeholder; đặt `AR_IMMS_DEV_PASSWORD` trong `.env` (tối thiểu 8 ký tự) để Flask tự động đồng bộ hash cho `admin`, `operator`, `technician` khi khởi động.
+
 ## Tính năng chính
 
 Các mục dưới đây mô tả chức năng có trong source. Phần đã chạy kiểm chứng và

@@ -64,4 +64,3 @@ def install_security(app):
     @app.errorhandler(413)
     def handle_payload_too_large(_exc):
         return jsonify(error="Payload too large."), 413
-

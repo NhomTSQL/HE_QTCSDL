@@ -130,4 +130,3 @@ ORDER BY h.instance_id DESC;
 
 - Nếu collector không chạy, gửi request bằng PowerShell như bước 2.
 - Nếu SQL Server chưa healthy, kiểm tra `docker compose ps` và log container.
-

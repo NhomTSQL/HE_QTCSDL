@@ -522,4 +522,3 @@ def sync_dev_passwords(app) -> None:
         except DBAPIError:
             db.session.rollback()
             app.logger.warning("Skipping dev password sync: database unavailable or schema not ready")
-

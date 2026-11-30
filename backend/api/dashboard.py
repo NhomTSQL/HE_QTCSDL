@@ -1206,4 +1206,3 @@ def manage_collector():
         return jsonify(result), 201 if agent_id is None else 200
     except DBAPIError as exc:
         return _procedure_error(exc)
-
