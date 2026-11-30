@@ -174,10 +174,9 @@ Khi hoàn tất một kiểm tra, ghi: ngày, commit/nhánh nếu hữu ích, l�
 
 - Thực hiện kiểm thử cài đặt trên máy thứ hai theo `docs/SETUP-WINDOWS.md` và ghi nhận kết quả tại mục 7 của tài liệu.
 - Commit/push nhánh `dev-hoangminh-flask`, thực hiện kịch bản demo trên trình duyệt (`http://localhost:3000`) theo `docs/DEMO.md`, quay video và hoàn thiện báo cáo/slide vấn đáp.
-
 ### Cập nhật 2026-11-30
 
-- Hòa `origin/develop` vào `dev-hoangminh-flask` để giải quyết xung đột PR #35.
+- Hòa `origin/develop` vào `dev-hoangminh-flask` để giải quyết xung đột PR #36.
 - Backend tests không cần SQL live: `py -m unittest backend.tests.test_auth_api backend.tests.test_config backend.tests.test_dashboard_api backend.tests.test_db_gateway backend.tests.test_security_regressions backend.tests.test_structure -v` — **53 tests, 32 PASS, 21 SKIPPED** do thiếu `AR_IMMS_DEV_PASSWORD`.
 - `py -m compileall -q backend` và `git diff --cached --check` — **PASS**.
 - Full backend discovery bị chặn ở `TelemetryApiTest.setUpClass`: SQL Server từ chối user `sa` (18456); không phải lỗi assertion của merge.
